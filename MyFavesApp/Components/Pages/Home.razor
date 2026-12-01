@@ -1,4 +1,11 @@
 ﻿@page "/"
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using MyFavesApp.Data
+@using MyFavesApp.Services
+@inject NavigationManager NavigationManager
+@inject WatchlistService Watchlist
+@inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager NavigationManager
 
 <AuthorizeView>
@@ -10,7 +17,99 @@
     <Authorized>
         <PageTitle>My Faves Hub - My Faves</PageTitle>
 
-        <!-- Your My Faves Hub content goes here -->
-        <h1 class="main-heading">Welcome to My Faves Hub</h1>
+         <div class="search-page-container">
+            <div class="small text-muted text-uppercase">@Greeting, @DisplayName</div>
+            <h1 class="main-heading mb-2">My Faves Hub</h1>
+            <p class="sub-heading mb-3">Less searching. More watching what you love.</p>
+
+            <div class="d-flex flex-wrap gap-4 small text-muted mb-4"> 
+                <span>@movies.Count @(movies.Count == 1 ? "movie" : "movies") saved</span>
+                <span>@wantToWatchCount want to watch</span>
+                <span>@watchedCount watched</span>
+            </div>
+
+            <!-- Your watchlists -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h5 mb-0">Your watchlists</h2>
+                <a href="watchlists" class="small text-decoration-none">+ New list</a>
+            </div>
+
+            @if (lists.Count == 0)
+            {
+                <p class="text-muted small">No watchlists yet. Use the + in the sidebar to create one.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    @foreach (var list in lists)
+                    {
+                        <a href="watchlists/@list.Id" class="p-3 bg-white border rounded text-decoration-none text-dark" style="min-width: 220px;">
+                            <div class="fw-semibold">@list.Name</div>
+                            <div class="small text-muted">@list.MovieCount @(list.MovieCount == 1 ? "movie" : "movies")</div>
+                        </a>
+                    }
+                </div>
+            }
+
+            <!-- My Favorites -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h5 mb-0">My Favorites</h2>
+                <a href="watchlist" class="small text-decoration-none">View all</a>
+            </div>
+
+            @if (movies.Count == 0)
+            {
+                <div class="p-4 bg-white border rounded text-center">
+                    <p class="mb-2 fw-semibold">No favorites yet</p>
+                    <a href="search" class="btn btn-brand-purple text-decoration-none">Find a movie</a>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var movie in movies.Take(8))
+                    {
+                        <a href="movie/@movie.ImdbId" class="text-decoration-none text-dark" style="width: 150px;">
+                            @if (!string.IsNullOrWhiteSpace(movie.PosterUrl))
+                            {
+                                <img src="@movie.PosterUrl" alt="@movie.Title poster" style="width: 150px; border-radius: 8px;" />
+                            }
+                            <div class="fw-semibold small mt-1">@movie.Title</div>
+                            <div class="small text-muted">@movie.Year &middot; @movie.Status</div>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
     </Authorized>
 </AuthorizeView>
+
+@code {
+    private List<SavedMovie> movies = [];
+    private List<WatchlistSummary> lists = [];
+    private string userName = "";
+
+    private string DisplayName => userName.Contains('@') ? userName.Split('@')[0] : userName;
+    private int wantToWatchCount => movies.Count(m => m.Status == "Want to Watch");
+    private int watchedCount => movies.Count(m => m.Status == "Watched");
+
+    private string Greeting => DateTime.Now.Hour switch
+    {
+        < 12 => "Good morning",
+        < 18 => "Good afternoon",
+        _ => "Good evening"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        userName = auth.User.Identity?.Name ?? "";
+
+        if (userId is not null)
+        {
+            movies = await Watchlist.GetMoviesAsync(userId);
+            lists = await Watchlist.GetListsAsync(userId);
+        }
+    }
+}
