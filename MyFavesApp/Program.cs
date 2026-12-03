@@ -42,6 +42,14 @@ builder.Services.AddScoped<MyFavesApp.Services.WatchlistService>(); // Add the W
 
 var app = builder.Build();
 
+// Apply any pending database migrations at startup.
+// This creates the tables if app.db is new or empty, and does nothing if they already exist.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    db.Database.Migrate();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
