@@ -198,12 +198,12 @@
                         <div class="status-toggle-group">
                             <button type="button"
                                     class="status-toggle-btn @(watchStatus == "Want to Watch" ? "active" : "")"
-                                    @onclick='() => watchStatus = "Want to Watch"'>
+                                    @onclick='() => SetStatus("Want to Watch")'>
                                 Want to Watch
                             </button>
                             <button type="button"
                                     class="status-toggle-btn @(watchStatus == "Watched" ? "active" : "")"
-                                    @onclick='() => watchStatus = "Watched"'>
+                                    @onclick='() => SetStatus("Watched")'>
                                 ✓ Watched
                             </button>
                         </div>
@@ -215,7 +215,7 @@
                             @for (int i = 1; i <= 5; i++)
                             {
                                 var star = i;
-                                <button type="button" class="star-btn" @onclick="() => userRating = star">
+                                <button type="button" class="star-btn" @onclick="() => SetRating(star)">
                                     @(star <= userRating ? "★" : "☆")
                                 </button>
                             }
@@ -297,6 +297,14 @@
             {
                 myLists = await Watchlist.GetListsAsync(userId); // Get the user's watchlists
                 inLists = await Watchlist.GetListIdsForMovieAsync(userId, ImdbId); // Get the IDs of the watchlists that already contain this movie
+
+                var saved = await Watchlist.GetSavedMovieAsync(userId, ImdbId); // Load this user's saved data for the movie, if any
+                if (saved is not null)
+                {
+                    watchStatus = saved.Status;
+                    userRating = saved.Rating;
+                    userNote = saved.Note ?? "";
+                }
             }
             
             var wmKey = Config["Watchmode:ApiKey"] ?? "";
@@ -395,5 +403,19 @@
         {
             Console.WriteLine($"Could not update list: {ex.Message}");
         }
+    }
+
+    private async Task SetStatus(string status) // Change the watch status and save it if the movie is saved
+    {
+        watchStatus = status;
+        if (isSaved && userId is not null)
+            await Watchlist.UpdateStatusAsync(userId, ImdbId, status);
+    }
+
+    private async Task SetRating(int rating) // Change the rating and save it if the movie is saved
+    {
+        userRating = rating;
+        if (isSaved && userId is not null)
+            await Watchlist.UpdateRatingAsync(userId, ImdbId, rating);
     }
 }

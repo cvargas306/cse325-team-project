@@ -124,4 +124,32 @@ public class WatchlistService(ApplicationDbContext db)
         db.WatchlistMovies.Remove(link);
         await db.SaveChangesAsync();
     }
+
+        // Get the saved movie for this user, or null if it isn't saved
+    public Task<SavedMovie?> GetSavedMovieAsync(string userId, string imdbId) =>
+        db.SavedMovies.FirstOrDefaultAsync(m => m.UserId == userId && m.ImdbId == imdbId);
+
+    // Update the watch status ("Want to Watch" or "Watched") of a saved movie
+    public async Task UpdateStatusAsync(string userId, string imdbId, string status)
+    {
+        if (status != "Want to Watch" && status != "Watched") return;
+
+        var movie = await GetSavedMovieAsync(userId, imdbId);
+        if (movie is null) return;
+
+        movie.Status = status;
+        await db.SaveChangesAsync();
+    }
+
+    // Update the star rating (0-5) of a saved movie
+    public async Task UpdateRatingAsync(string userId, string imdbId, int rating)
+    {
+        if (rating < 0 || rating > 5) return;
+
+        var movie = await GetSavedMovieAsync(userId, imdbId);
+        if (movie is null) return;
+
+        movie.Rating = rating;
+        await db.SaveChangesAsync();
+    }
 }
