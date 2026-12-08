@@ -152,4 +152,13 @@ public class WatchlistService(ApplicationDbContext db)
         movie.Rating = rating;
         await db.SaveChangesAsync();
     }
+
+    public async Task UpdateNoteAsync(string userId, string imdbId, string note)
+    {
+        var movie = await GetSavedMovieAsync(userId, imdbId);
+        if (movie is null) return;
+
+        movie.Note = note;
+        await db.SaveChangesAsync();
+    }
 }

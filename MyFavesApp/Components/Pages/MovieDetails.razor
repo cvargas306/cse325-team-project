@@ -227,7 +227,7 @@
                 <div class="note-box">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <span class="journal-label">Your note</span>
-                        <button type="button" class="btn btn-link p-0 small fw-semibold text-decoration-none" style="color: var(--color-brand-purple);" @onclick="() => isEditingNote = !isEditingNote">
+                        <button type="button" class="btn btn-link p-0 small fw-semibold text-decoration-none" style="color: var(--color-brand-purple);" @onclick="ToggleNoteEdit">
                             @(isEditingNote ? "Done" : "Edit note")
                         </button>
                     </div>
@@ -410,6 +410,13 @@
         watchStatus = status;
         if (isSaved && userId is not null)
             await Watchlist.UpdateStatusAsync(userId, ImdbId, status);
+    }
+
+    private async Task ToggleNoteEdit() // Start editing, or save the note to the database when done
+    {
+        if (isEditingNote && isSaved && userId is not null)
+            await Watchlist.UpdateNoteAsync(userId, ImdbId, userNote);
+        isEditingNote = !isEditingNote;
     }
 
     private async Task SetRating(int rating) // Change the rating and save it if the movie is saved
