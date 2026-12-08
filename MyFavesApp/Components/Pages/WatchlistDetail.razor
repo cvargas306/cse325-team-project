@@ -63,6 +63,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // Reload this watchlist whenever the route parameter changes.
         isLoading = true;
         var auth = await AuthStateProvider.GetAuthenticationStateAsync();
         userId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

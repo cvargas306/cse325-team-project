@@ -6,11 +6,13 @@ public class OmdbService(HttpClient httpClient, IConfiguration config)
 {
     private readonly string _apiKey = config["Omdb:ApiKey"] ?? "";
 
+    // Searches OMDb for movies matching a title
     public async Task<List<OmdbSearchItem>> SearchMoviesAsync(string query)
     {
         if (string.IsNullOrWhiteSpace(query))
             return [];
 
+        // OMDb search responses include multiple title matches and require a URL-encoded query.
         var url = $"https://omdbapi.com/?apikey={_apiKey}&type=movie&s={Uri.EscapeDataString(query.Trim())}";
         var response = await httpClient.GetFromJsonAsync<OmdbSearchResponse>(url);
         if (response?.Response == "True" && response.Search is not null)
@@ -18,6 +20,8 @@ public class OmdbService(HttpClient httpClient, IConfiguration config)
 
         return [];
     }
+
+    // Gets full movie details from OMDb for an IMDb identifier
     public async Task<OmdbMovieDetail?> GetMovieDetailsAsync(string imdbId)
     {
         if (string.IsNullOrWhiteSpace(imdbId)) return null;
@@ -28,11 +32,13 @@ public class OmdbService(HttpClient httpClient, IConfiguration config)
         return detail?.Response == "True" ? detail : null;
     }
 
+    // Gets deduplicated US streaming sources for a movie through Watchmode
     public async Task<List<WatchmodeSource>> GetUsStreamingSourcesAsync(string imdbId, string watchmodeApiKey)
     {
         if (string.IsNullOrWhiteSpace(imdbId) || string.IsNullOrWhiteSpace(watchmodeApiKey))
             return [];
 
+        // Watchmode requires an IMDb-to-title lookup before sources can be requested.
         var searchUrl = $"https://api.watchmode.com/v1/search/?apiKey={watchmodeApiKey}&search_field=imdb_id&search_value={Uri.EscapeDataString(imdbId)}";
         var searchResult = await httpClient.GetFromJsonAsync<WatchmodeSearchResponse>(searchUrl);
 

@@ -102,6 +102,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Load the signed-in user's hub summary and watchlists once the page initializes.
         var auth = await AuthStateProvider.GetAuthenticationStateAsync();
         var userId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         userName = auth.User.Identity?.Name ?? "";

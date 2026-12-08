@@ -6,15 +6,18 @@ namespace MyFavesApp.Services;
 public record WatchlistSummary(int Id, string Name, int MovieCount);
 public class WatchlistService(ApplicationDbContext db)
 {
+    // Gets a user's saved movies, newest first
     public Task<List<SavedMovie>> GetMoviesAsync(string userId) => // Retrieve the list of saved movies for a specific user, ordered by the date they were added (most recent first)
         db.SavedMovies
           .Where(m => m.UserId == userId)
           .OrderByDescending(m => m.AddedUtc)
           .ToListAsync();
 
+    // Checks whether a user has saved a movie by IMDb identifier
     public Task<bool> IsSavedAsync(string userId, string imdbId) =>
         db.SavedMovies.AnyAsync(m => m.UserId == userId && m.ImdbId == imdbId); // Check if a movie is already saved for the user
 
+    // Saves a movie for a user if it is not already saved
     public async Task<bool> AddAsync(string userId, SavedMovie movie)
     {
         if (await IsSavedAsync(userId, movie.ImdbId)) // Check if the movie is already saved for the user
@@ -26,6 +29,7 @@ public class WatchlistService(ApplicationDbContext db)
         return true;
     }
 
+    // Removes a user's saved movie by IMDb identifier
     public async Task RemoveAsync(string userId, string imdbId)
     {
         var movie = await db.SavedMovies    // Find the saved movie for the user by IMDb ID
@@ -35,6 +39,8 @@ public class WatchlistService(ApplicationDbContext db)
         db.SavedMovies.Remove(movie); // Remove the movie from the database
         await db.SaveChangesAsync();    // Save the changes to the database after removing the movie
     }
+
+    // Gets a user's watchlists with their movie counts
     public Task<List<WatchlistSummary>> GetListsAsync(string userId) =>
     db.UserWatchlists
       .Where(w => w.UserId == userId)
@@ -42,6 +48,7 @@ public class WatchlistService(ApplicationDbContext db)
       .Select(w => new WatchlistSummary(w.Id, w.Name, w.Movies.Count))
       .ToListAsync();
 
+    // Creates a uniquely named watchlist for a user
     public async Task<bool> CreateListAsync(string userId, string name) // Create a new watchlist for the user with the specified name
     {
         name = name.Trim();
@@ -54,6 +61,7 @@ public class WatchlistService(ApplicationDbContext db)
         return true;
     }
 
+    // Deletes a watchlist owned by a user
     public async Task DeleteListAsync(string userId, int listId) // Delete a watchlist for the user by its ID
     {
         var list = await db.UserWatchlists
@@ -63,6 +71,8 @@ public class WatchlistService(ApplicationDbContext db)
         db.UserWatchlists.Remove(list);   // your saved movies stay saved
         await db.SaveChangesAsync();
     }
+
+    // Gets the IDs of a user's watchlists that contain a movie
     public async Task<HashSet<int>> GetListIdsForMovieAsync(string userId, string imdbId)
     {
         var ids = await db.WatchlistMovies
@@ -104,15 +114,19 @@ public class WatchlistService(ApplicationDbContext db)
         await db.SaveChangesAsync();
         return false;
     }
+
+    // Gets a watchlist only when it belongs to the specified user
     public Task<UserWatchlist?> GetListAsync(string userId, int listId) =>
     db.UserWatchlists.FirstOrDefaultAsync(w => w.Id == listId && w.UserId == userId);
 
+    // Gets movies from a watchlist owned by a user
     public Task<List<SavedMovie>> GetListMoviesAsync(string userId, int listId) =>
         db.WatchlistMovies
           .Where(x => x.UserWatchlistId == listId && x.UserWatchlist!.UserId == userId)
           .Select(x => x.SavedMovie!)
           .ToListAsync();
 
+    // Removes a saved movie from a user's watchlist
     public async Task RemoveFromListAsync(string userId, int listId, int savedMovieId)
     {
         var link = await db.WatchlistMovies.FirstOrDefaultAsync(x =>
@@ -153,6 +167,7 @@ public class WatchlistService(ApplicationDbContext db)
         await db.SaveChangesAsync();
     }
 
+    // Updates a user's private note for a saved movie
     public async Task UpdateNoteAsync(string userId, string imdbId, string note)
     {
         var movie = await GetSavedMovieAsync(userId, imdbId);
