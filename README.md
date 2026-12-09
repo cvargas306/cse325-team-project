@@ -20,3 +20,4 @@ This repository contains the source code and documentation for our team's web ap
    ```bash
    git clone https://github.com/cvargas306/cse325-team-project.git
    ```
+2. See the **[MyFavesApp Setup & User Guide](./MyFavesApp/README.md)** for installation steps, API configuration, and instructions on how to use the app.

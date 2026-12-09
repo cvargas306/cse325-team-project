@@ -170,6 +170,7 @@
     {
         if (string.IsNullOrWhiteSpace(searchQuery)) return;
 
+        // Keep the loading state active until the OMDb request and result update finish.
         isLoading = true;
         selectedYear = "";
         lastSearchedQuery = searchQuery.Trim();

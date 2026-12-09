@@ -63,6 +63,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Resolve the signed-in user before loading their saved movies.
         var auth = await AuthStateProvider.GetAuthenticationStateAsync();
         userId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value; // Get the user ID from the authentication state
 

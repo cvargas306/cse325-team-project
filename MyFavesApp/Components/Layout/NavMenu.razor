@@ -96,6 +96,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Populate sidebar watchlists for the signed-in user.
         var auth = await AuthStateProvider.GetAuthenticationStateAsync();
         var userId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
